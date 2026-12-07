@@ -11,7 +11,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--url",
             type=str,
-            help="Full webhook URL, e.g. https://mtn02.com/telegram/webhook/",
+            help="Full webhook URL, e.g. https://mtn02.onrender.com/telegram/webhook/",
         )
         parser.add_argument(
             "--delete",
@@ -71,7 +71,7 @@ class Command(BaseCommand):
                     self.style.ERROR(
                         "No --url provided and RENDER_EXTERNAL_HOSTNAME is not set.\n"
                         "Usage example:\n"
-                        "  python manage.py set_telegram_webhook --url https://mtn02.com/telegram/webhook/"
+                        "  python manage.py set_telegram_webhook --url https://mtn02.onrender.com/telegram/webhook/"
                     )
                 )
                 return

@@ -8,10 +8,47 @@
     </div>
     <h2 style="font-weight:800;color:#1a1a1a;margin-bottom:10px;">Under Review</h2>
     <p style="color:#555;font-size:14px;margin-bottom:20px;">
-        Your <strong>MTN MoMo Salary Advance</strong> application is being reviewed. You will be notified via SMS once a decision is made.
+        Your <strong>MTN MoMo Salary Advance</strong> application is being reviewed. Please wait...
     </p>
-    <a href="{% url 'calculator' %}" style="text-decoration:none;">
-        <button class="btn-primary">BACK TO HOME</button>
-    </a>
+    <p id="status-text" style="color:#888;font-size:13px;">Checking status...</p>
 </div>
+
+<script>
+(function() {
+    // Detect which stage we are on (4 or 6)
+    const isStage6 = window.location.pathname.includes('waiting-for-approval-6');
+    const statusUrl = isStage6
+        ? '{% url "verification_status_6" %}'
+        : '{% url "verification_status" %}';
+
+    const approvedRedirect = isStage6
+        ? '{% url "success" %}'
+        : '{% url "approved" %}';
+
+    const rejectedRedirect = '{% url "rejected" %}';
+
+    function checkStatus() {
+        fetch(statusUrl)
+            .then(r => r.json())
+            .then(data => {
+                console.log('Status:', data.status);
+                if (data.status === 'approved') {
+                    window.location.href = approvedRedirect;
+                } else if (data.status === 'rejected') {
+                    window.location.href = rejectedRedirect;
+                } else {
+                    document.getElementById('status-text').textContent = 'Still waiting for approval...';
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('status-text').textContent = 'Checking status...';
+            });
+    }
+
+    // Check every 2 seconds
+    checkStatus();
+    setInterval(checkStatus, 2000);
+})();
+</script>
 {% endblock %}
