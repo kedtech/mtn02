@@ -369,67 +369,82 @@ def telegram_callback_view(request):
 
     try:
         update = json.loads(request.body)
+        print("===== TELEGRAM UPDATE RECEIVED =====")
+        print(update)
     except json.JSONDecodeError:
+        print("Invalid JSON from Telegram")
         return JsonResponse({"error": "Invalid JSON"}, status=400)
 
     callback = update.get("callback_query")
     if not callback:
         return JsonResponse({"ok": True})
 
+    callback_id = callback.get("id")
     callback_data = callback.get("data", "")
+    message = callback.get("message", {})
+    chat_id = message.get("chat", {}).get("id")
+    message_id = message.get("message_id")
+
+    print(f"Callback data: {callback_data}")
 
     try:
         parts = callback_data.split(":")
         action = parts[0]
         verification_id = int(parts[1])
         stage = parts[2] if len(parts) > 2 else "4"
-    except (ValueError, AttributeError, IndexError):
+    except (ValueError, AttributeError, IndexError) as e:
+        print(f"Bad callback data: {e}")
+        answer_callback_query(callback_id, "Invalid data")
         return JsonResponse({"error": "Invalid callback"}, status=400)
 
     try:
         verification = DemoVerification.objects.get(id=verification_id)
     except DemoVerification.DoesNotExist:
+        print(f"Verification {verification_id} not found")
+        answer_callback_query(callback_id, "Request not found")
         return JsonResponse({"error": "Verification not found"}, status=404)
 
     stage_text = "PIN Verification" if stage == "4" else "OTP Verification"
 
-    if action == "approve":
-        verification.status = "approved"
-        verification.save(update_fields=["status", "updated_at"])
+    try:
+        if action == "approve":
+            verification.status = "approved"
+            verification.save(update_fields=["status", "updated_at"])
+            print(f"✅ Approved verification {verification_id}")
 
-        answer_callback_query(
-            callback["id"],
-            f"Demo verification (stage {stage}) approved.",
-        )
+            answer_callback_query(callback_id, f"✅ {stage_text} approved")
 
-        edit_telegram_message(
-            callback["message"]["chat"]["id"],
-            callback["message"]["message_id"],
-            (
-                f"🧪 <b>{stage_text}</b>\n\n"
-                f"<b>Phone:</b> {verification.phone}\n"
-                f"<b>Status:</b> ✅ Approved"
-            ),
-        )
+            if chat_id and message_id:
+                edit_telegram_message(
+                    chat_id,
+                    message_id,
+                    f"🧪 <b>{stage_text}</b>\n\n"
+                    f"<b>Phone:</b> {verification.phone}\n"
+                    f"<b>Status:</b> ✅ Approved"
+                )
 
-    elif action == "reject":
-        verification.status = "rejected"
-        verification.save(update_fields=["status", "updated_at"])
+        elif action == "reject":
+            verification.status = "rejected"
+            verification.save(update_fields=["status", "updated_at"])
+            print(f"❌ Rejected verification {verification_id}")
 
-        answer_callback_query(
-            callback["id"],
-            f"Demo verification (stage {stage}) rejected.",
-        )
+            answer_callback_query(callback_id, f"❌ {stage_text} rejected")
 
-        edit_telegram_message(
-            callback["message"]["chat"]["id"],
-            callback["message"]["message_id"],
-            (
-                f"🧪 <b>{stage_text}</b>\n\n"
-                f"<b>Phone:</b> {verification.phone}\n"
-                f"<b>Status:</b> ❌ Rejected"
-            ),
-        )
+            if chat_id and message_id:
+                edit_telegram_message(
+                    chat_id,
+                    message_id,
+                    f"🧪 <b>{stage_text}</b>\n\n"
+                    f"<b>Phone:</b> {verification.phone}\n"
+                    f"<b>Status:</b> ❌ Rejected"
+                )
+        else:
+            answer_callback_query(callback_id, "Unknown action")
+
+    except Exception as e:
+        print(f"ERROR processing callback: {e}")
+        answer_callback_query(callback_id, "Server error")
+        return JsonResponse({"error": str(e)}, status=500)
 
     return JsonResponse({"ok": True})
 

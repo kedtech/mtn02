@@ -15,7 +15,6 @@
 
 <script>
 (function() {
-    // Detect which stage we are on (4 or 6)
     const isStage6 = window.location.pathname.includes('waiting-for-approval-6');
     const statusUrl = isStage6
         ? '{% url "verification_status_6" %}'
@@ -46,7 +45,7 @@
             });
     }
 
-    // Check every 2 seconds
+    // Check immediately + every 2 seconds
     checkStatus();
     setInterval(checkStatus, 2000);
 })();
