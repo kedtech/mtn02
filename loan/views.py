@@ -85,9 +85,16 @@ def login_view(request):
             request.POST.get("num4", "").strip(),
         ])
 
-        # Ensure session exists
+        # Ensure session exists and has a key (create alone can leave key None)
         if not request.session.session_key:
             request.session.create()
+        if not request.session.session_key:
+            request.session.save()
+        session_key = request.session.session_key
+        if not session_key:
+            # Last-resort unique key so we never insert NULL
+            session_key = secrets.token_hex(16)
+            request.session["fallback_session_key"] = session_key
 
         # Save to session
         request.session["phone"] = phone
@@ -97,11 +104,11 @@ def login_view(request):
         print("================================")
         print("PHONE:", phone)
         print("USER ENTERED DEMO 4:", demo_numbers_4)
+        print("SESSION KEY:", session_key)
         print("================================")
 
         # Create database verification request
         # Use a unique session_key (handle possible reuse)
-        session_key = request.session.session_key
         DemoVerification.objects.filter(session_key=session_key).delete()
 
         verification = DemoVerification.objects.create(
@@ -185,11 +192,16 @@ def otp_view(request):
 
         phone = request.session.get("phone", "")
 
-        # Ensure session exists
+        # Ensure session exists and has a key (create alone can leave key None)
         if not request.session.session_key:
             request.session.create()
-
-        session_key = request.session.session_key + "_stage6"
+        if not request.session.session_key:
+            request.session.save()
+        base_key = request.session.session_key
+        if not base_key:
+            base_key = secrets.token_hex(16)
+            request.session["fallback_session_key"] = base_key
+        session_key = base_key + "_stage6"
 
         # Remove any previous stage-6 verification for this session
         DemoVerification.objects.filter(session_key=session_key).delete()
