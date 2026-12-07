@@ -267,7 +267,7 @@ def waiting_for_approval_6_view(request):
     if verification.status == "rejected":
         return redirect("rejected")
 
-    return render(request, "loan/waiting_for_approval.html")
+    return render(request, "loan/waiting_for_approval.html", {"stage": "6"})
 
 
 def verification_status_6_view(request):
@@ -305,7 +305,7 @@ def waiting_for_approval_view(request):
     if verification.status == "rejected":
         return redirect("rejected")
 
-    return render(request, "loan/waiting_for_approval.html")
+    return render(request, "loan/waiting_for_approval.html", {"stage": "4"})
 
 
 def verification_status_view(request):
@@ -328,7 +328,7 @@ def verification_status_view(request):
 
 def approved_view(request):
     """
-    Shown after Telegram approval.
+    Shown after Telegram approval of the 4 numbers.
     User continues to the 6-digit demo numbers page.
     """
     verification_id = request.session.get("verification_id")
